@@ -1,0 +1,1516 @@
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>OSPF LSA Types Explained</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    /* =============================================
+       CSS VARIABLES & RESET
+    ============================================= */
+    :root {
+      --bg-primary: #050b14;
+      --bg-secondary: #080f1e;
+      --bg-card: #0a1628;
+      --bg-card-hover: #0d1e38;
+      --accent-cyan: #00e5ff;
+      --accent-green: #00ff9d;
+      --accent-orange: #ff6b35;
+      --accent-purple: #a855f7;
+      --accent-yellow: #ffd700;
+      --text-primary: #e2f0ff;
+      --text-secondary: #8ab0cc;
+      --text-dim: #4a6a88;
+      --border-glow: rgba(0, 229, 255, 0.3);
+      --border-subtle: rgba(0, 229, 255, 0.12);
+      --grid-line: rgba(0, 229, 255, 0.04);
+      --shadow-glow: 0 0 30px rgba(0, 229, 255, 0.15);
+      --font-display: 'Orbitron', monospace;
+      --font-body: 'Rajdhani', sans-serif;
+      --font-mono: 'Share Tech Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 17px;
+      line-height: 1.7;
+      overflow-x: hidden;
+      /* Subtle grid background */
+      background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 50px 50px;
+    }
+
+    /* =============================================
+       SCROLLBAR
+    ============================================= */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-primary); }
+    ::-webkit-scrollbar-thumb { background: var(--accent-cyan); border-radius: 3px; }
+
+    /* =============================================
+       HERO SECTION
+    ============================================= */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 80px 20px 60px;
+      overflow: hidden;
+    }
+
+    /* Animated radial glow behind hero */
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 900px;
+      height: 600px;
+      background: radial-gradient(ellipse at center,
+        rgba(0, 229, 255, 0.08) 0%,
+        rgba(0, 255, 157, 0.04) 40%,
+        transparent 70%);
+      animation: pulseGlow 4s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    @keyframes pulseGlow {
+      from { opacity: 0.6; transform: translate(-50%, -50%) scale(1); }
+      to   { opacity: 1;   transform: translate(-50%, -50%) scale(1.08); }
+    }
+
+    /* Floating particles */
+    .hero-particles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .particle {
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      background: var(--accent-cyan);
+      border-radius: 50%;
+      animation: floatUp linear infinite;
+      opacity: 0;
+    }
+    @keyframes floatUp {
+      0%   { opacity: 0; transform: translateY(0) scale(1); }
+      10%  { opacity: 1; }
+      90%  { opacity: 0.5; }
+      100% { opacity: 0; transform: translateY(-100vh) scale(0.3); }
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: rgba(0, 229, 255, 0.1);
+      border: 1px solid var(--border-glow);
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      padding: 6px 18px;
+      border-radius: 3px;
+      margin-bottom: 28px;
+      animation: fadeSlideDown 0.8s ease forwards;
+      opacity: 0;
+    }
+    @keyframes fadeSlideDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2.2rem, 6vw, 5rem);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      line-height: 1.1;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, #ffffff 0%, var(--accent-cyan) 50%, var(--accent-green) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: fadeSlideDown 0.9s 0.15s ease forwards;
+      opacity: 0;
+    }
+
+    .hero-sub {
+      font-family: var(--font-display);
+      font-size: clamp(0.9rem, 2vw, 1.15rem);
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      color: var(--accent-orange);
+      margin-bottom: 30px;
+      text-transform: uppercase;
+      animation: fadeSlideDown 0.9s 0.3s ease forwards;
+      opacity: 0;
+    }
+
+    .hero-desc {
+      max-width: 680px;
+      color: var(--text-secondary);
+      font-size: 1.08rem;
+      font-weight: 400;
+      animation: fadeSlideDown 0.9s 0.45s ease forwards;
+      opacity: 0;
+    }
+
+    /* Scroll indicator */
+    .scroll-indicator {
+      margin-top: 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      animation: fadeSlideDown 1s 1s ease forwards;
+      opacity: 0;
+    }
+    .scroll-indicator span {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-dim);
+      letter-spacing: 0.15em;
+    }
+    .scroll-line {
+      width: 1px;
+      height: 50px;
+      background: linear-gradient(to bottom, var(--accent-cyan), transparent);
+      animation: scrollPulse 1.5s ease-in-out infinite;
+    }
+    @keyframes scrollPulse {
+      0%, 100% { opacity: 0.3; transform: scaleY(1); }
+      50%       { opacity: 1;   transform: scaleY(1.2); }
+    }
+
+    /* =============================================
+       NAV / STICKY TOP BAR
+    ============================================= */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 999;
+      background: rgba(5, 11, 20, 0.88);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 14px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .topbar-logo {
+      font-family: var(--font-display);
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--accent-cyan);
+      letter-spacing: 0.1em;
+    }
+    .topbar-nav {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .topbar-nav a {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      text-decoration: none;
+      padding: 5px 12px;
+      border: 1px solid transparent;
+      border-radius: 2px;
+      letter-spacing: 0.1em;
+      transition: all 0.25s;
+    }
+    .topbar-nav a:hover {
+      color: var(--accent-cyan);
+      border-color: var(--border-glow);
+      background: rgba(0, 229, 255, 0.06);
+    }
+
+    /* =============================================
+       MAIN CONTENT WRAPPER
+    ============================================= */
+    .content-wrapper {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* =============================================
+       SECTION HEADERS
+    ============================================= */
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 50px;
+    }
+    .section-tag {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--accent-cyan);
+      letter-spacing: 0.2em;
+      background: rgba(0, 229, 255, 0.08);
+      border: 1px solid var(--border-glow);
+      padding: 4px 12px;
+      border-radius: 2px;
+      white-space: nowrap;
+    }
+    .section-line {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(to right, var(--border-glow), transparent);
+    }
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 16px;
+      letter-spacing: 0.04em;
+    }
+
+    /* =============================================
+       INTRO SECTION
+    ============================================= */
+    #intro {
+      padding: 100px 0 80px;
+    }
+
+    /* Flow steps */
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0;
+      margin-top: 40px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .flow-step {
+      padding: 28px 22px;
+      background: var(--bg-card);
+      border-right: 1px solid var(--border-subtle);
+      position: relative;
+      transition: background 0.3s;
+    }
+    .flow-step:last-child { border-right: none; }
+    .flow-step:hover { background: var(--bg-card-hover); }
+    .flow-step-num {
+      font-family: var(--font-display);
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: rgba(0, 229, 255, 0.12);
+      line-height: 1;
+      margin-bottom: 10px;
+    }
+    .flow-step-text {
+      font-family: var(--font-body);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.05em;
+    }
+    .flow-step-arrow {
+      position: absolute;
+      right: -14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--accent-cyan);
+      font-size: 1.2rem;
+      z-index: 2;
+    }
+    .flow-step:last-child .flow-step-arrow { display: none; }
+
+    /* LSA Header Table */
+    .lsa-header-intro {
+      margin-top: 60px;
+    }
+    .lsa-header-intro .section-title { font-size: 1.4rem; margin-bottom: 20px; }
+
+    /* =============================================
+       LSA TYPE CARDS
+    ============================================= */
+    .lsa-section {
+      padding: 80px 0;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    /* Type accent colors per LSA */
+    .lsa-1  { --type-color: #00e5ff; --type-bg: rgba(0,229,255,0.07); }
+    .lsa-2  { --type-color: #00ff9d; --type-bg: rgba(0,255,157,0.07); }
+    .lsa-3  { --type-color: #a855f7; --type-bg: rgba(168,85,247,0.07); }
+    .lsa-4  { --type-color: #ff6b35; --type-bg: rgba(255,107,53,0.07); }
+    .lsa-5  { --type-color: #ffd700; --type-bg: rgba(255,215,0,0.07); }
+
+    .lsa-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      overflow: hidden;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .lsa-card:hover {
+      border-color: var(--type-color);
+      box-shadow: 0 0 40px rgba(0,0,0,0.4), inset 0 0 40px var(--type-bg);
+    }
+
+    .lsa-card-header {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 30px 36px;
+      background: var(--type-bg);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .lsa-badge {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--type-color);
+      background: rgba(0,0,0,0.4);
+      border: 2px solid var(--type-color);
+      border-radius: 6px;
+      width: 72px;
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 0 20px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04);
+    }
+    .lsa-title-group h2 {
+      font-family: var(--font-display);
+      font-size: clamp(1.1rem, 2.5vw, 1.5rem);
+      font-weight: 800;
+      color: var(--type-color);
+      letter-spacing: 0.06em;
+    }
+    .lsa-title-group .lsa-subtitle {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      letter-spacing: 0.15em;
+      margin-top: 4px;
+    }
+
+    .lsa-card-body {
+      padding: 36px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+    }
+    @media (max-width: 720px) {
+      .lsa-card-body { grid-template-columns: 1fr; gap: 24px; }
+    }
+
+    .lsa-section-block h3 {
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      color: var(--type-color);
+      margin-bottom: 16px;
+      text-transform: uppercase;
+    }
+
+    .lsa-purpose-text {
+      color: var(--text-secondary);
+      font-size: 1rem;
+      line-height: 1.75;
+    }
+    .lsa-purpose-text ul {
+      list-style: none;
+      padding: 0;
+      margin-top: 10px;
+    }
+    .lsa-purpose-text ul li {
+      padding: 5px 0 5px 20px;
+      position: relative;
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+    .lsa-purpose-text ul li::before {
+      content: '▸';
+      position: absolute;
+      left: 0;
+      color: var(--type-color);
+      font-size: 0.75rem;
+      top: 7px;
+    }
+
+    /* =============================================
+       TABLES
+    ============================================= */
+    .data-table-wrap {
+      overflow-x: auto;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+    }
+    thead tr {
+      background: rgba(0,0,0,0.5);
+    }
+    thead th {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.15em;
+      color: var(--type-color, var(--accent-cyan));
+      text-transform: uppercase;
+      padding: 12px 18px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    tbody tr {
+      border-bottom: 1px solid var(--border-subtle);
+      transition: background 0.2s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(0,229,255,0.04); }
+    tbody td {
+      padding: 11px 18px;
+      color: var(--text-secondary);
+      vertical-align: top;
+    }
+    tbody td:first-child {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--text-primary);
+    }
+
+    /* =============================================
+       CODE BLOCKS
+    ============================================= */
+    .code-block {
+      background: #020810;
+      border: 1px solid var(--border-subtle);
+      border-left: 3px solid var(--type-color, var(--accent-cyan));
+      border-radius: 4px;
+      padding: 18px 22px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--accent-green);
+      overflow-x: auto;
+      white-space: pre;
+      line-height: 1.8;
+      margin-top: 6px;
+    }
+    .code-block .cmd-prompt {
+      color: var(--accent-cyan);
+      user-select: none;
+    }
+    .code-block .cmd-comment {
+      color: var(--text-dim);
+    }
+
+    /* =============================================
+       EXAMPLE DIAGRAM
+    ============================================= */
+    .diagram-box {
+      background: #020810;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 20px 24px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--accent-green);
+      overflow-x: auto;
+      white-space: pre;
+      line-height: 1.9;
+    }
+
+    /* =============================================
+       E1 vs E2 METRIC CARDS
+    ============================================= */
+    .metric-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 8px;
+    }
+    .metric-card {
+      background: #020810;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 18px;
+      text-align: center;
+    }
+    .metric-card .metric-type {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: var(--type-color);
+      margin-bottom: 8px;
+    }
+    .metric-card .metric-desc {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    /* =============================================
+       COMMANDS REFERENCE SECTION
+    ============================================= */
+    #commands {
+      padding: 80px 0;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .cmd-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+      margin-top: 40px;
+    }
+    .cmd-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 24px;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .cmd-card:hover {
+      border-color: var(--border-glow);
+      box-shadow: var(--shadow-glow);
+    }
+    .cmd-card-title {
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      color: var(--accent-cyan);
+      margin-bottom: 14px;
+      text-transform: uppercase;
+    }
+    .cmd-card p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+      line-height: 1.6;
+    }
+
+    /* =============================================
+       SUMMARY / QUICK REFERENCE SECTION
+    ============================================= */
+    #summary {
+      padding: 80px 0;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .summary-table-wrap {
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      margin-top: 40px;
+    }
+    .summary-table {
+      width: 100%;
+    }
+    .summary-table thead th:first-child { width: 120px; }
+
+    /* Row accent colors */
+    .row-t1 td:first-child { color: #00e5ff !important; }
+    .row-t2 td:first-child { color: #00ff9d !important; }
+    .row-t3 td:first-child { color: #a855f7 !important; }
+    .row-t4 td:first-child { color: #ff6b35 !important; }
+    .row-t5 td:first-child { color: #ffd700 !important; }
+
+    /* Memory tip */
+    .memory-tip {
+      margin-top: 50px;
+      background: rgba(0, 229, 255, 0.05);
+      border: 1px solid var(--border-glow);
+      border-radius: 8px;
+      padding: 36px;
+    }
+    .memory-tip h3 {
+      font-family: var(--font-display);
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      color: var(--accent-cyan);
+      margin-bottom: 24px;
+    }
+    .memory-items {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+    }
+    .memory-item {
+      text-align: center;
+      background: rgba(0,0,0,0.4);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 18px 14px;
+      transition: border-color 0.3s;
+    }
+    .memory-item:hover { border-color: var(--accent-cyan); }
+    .memory-num {
+      font-family: var(--font-display);
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: var(--accent-cyan);
+      margin-bottom: 6px;
+    }
+    .memory-label {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      letter-spacing: 0.12em;
+    }
+    /* Apply per-type colors to memory items */
+    .mem-1 .memory-num { color: #00e5ff; }
+    .mem-2 .memory-num { color: #00ff9d; }
+    .mem-3 .memory-num { color: #a855f7; }
+    .mem-4 .memory-num { color: #ff6b35; }
+    .mem-5 .memory-num { color: #ffd700; }
+
+    /* =============================================
+       REVEAL-ON-SCROLL ANIMATION
+    ============================================= */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =============================================
+       FULL COMMANDS TABLE SECTION
+    ============================================= */
+    #all-commands {
+      padding: 80px 0;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    /* =============================================
+       FOOTER
+    ============================================= */
+    footer {
+      border-top: 1px solid var(--border-subtle);
+      background: linear-gradient(180deg, var(--bg-secondary), #030810);
+      padding: 60px 24px 40px;
+      text-align: center;
+    }
+    .footer-glow-line {
+      width: 200px;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--accent-cyan), transparent);
+      margin: 0 auto 40px;
+    }
+    .footer-logo {
+      font-family: var(--font-display);
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: var(--accent-cyan);
+      letter-spacing: 0.1em;
+      margin-bottom: 10px;
+    }
+    .footer-tagline {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      letter-spacing: 0.2em;
+      margin-bottom: 40px;
+    }
+
+    /* Author credit — Britannic Bold */
+    .footer-author {
+      font-family: 'Britannic Bold', 'Book Antiqua', 'Palatino Linotype', serif;
+      font-style: normal;
+      font-size: 1.05rem;
+      color: var(--accent-orange);
+      letter-spacing: 0.12em;
+      margin-bottom: 10px;
+    }
+    .footer-copy {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-dim);
+      letter-spacing: 0.1em;
+    }
+
+    /* =============================================
+       RESPONSIVE TWEAKS
+    ============================================= */
+    @media (max-width: 768px) {
+      .topbar { padding: 12px 16px; }
+      .topbar-nav { display: none; }
+      .flow-grid { grid-template-columns: 1fr; }
+      .flow-step { border-right: none; border-bottom: 1px solid var(--border-subtle); }
+      .flow-step-arrow { display: none; }
+      .lsa-card-header { flex-direction: column; align-items: flex-start; padding: 22px 22px; }
+      .lsa-card-body { padding: 22px; }
+      .metric-cards { grid-template-columns: 1fr; }
+      .cmd-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =========================================
+       FIXED TOP BAR
+  ========================================= -->
+  <header class="topbar">
+    <div class="topbar-logo">OSPF // LSA</div>
+    <nav class="topbar-nav">
+      <a href="#intro">Intro</a>
+      <a href="#lsa-1">Type 1</a>
+      <a href="#lsa-2">Type 2</a>
+      <a href="#lsa-3">Type 3</a>
+      <a href="#lsa-4">Type 4</a>
+      <a href="#lsa-5">Type 5</a>
+      <a href="#all-commands">Commands</a>
+      <a href="#summary">Summary</a>
+    </nav>
+  </header>
+
+  <!-- =========================================
+       HERO
+  ========================================= -->
+  <section class="hero">
+    <!-- Floating particles (generated by JS below) -->
+    <div class="hero-particles" id="particles"></div>
+
+    <div class="hero-badge">NETWORKING DEEP DIVE</div>
+    <h1>OSPF LSA Types<br/>Explained</h1>
+    <p class="hero-sub">Type 1 &nbsp;·&nbsp; Type 2 &nbsp;·&nbsp; Type 3 &nbsp;·&nbsp; Type 4 &nbsp;·&nbsp; Type 5</p>
+    <p class="hero-desc">
+      A comprehensive guide to Link-State Advertisements in Open Shortest Path First routing —
+      covering purpose, structure, generation, and verification commands for every LSA type.
+    </p>
+    <div class="scroll-indicator">
+      <span>SCROLL TO EXPLORE</span>
+      <div class="scroll-line"></div>
+    </div>
+  </section>
+
+  <!-- =========================================
+       INTRO SECTION
+  ========================================= -->
+  <section id="intro">
+    <div class="content-wrapper">
+
+      <div class="section-header reveal">
+        <span class="section-tag">01 // INTRODUCTION</span>
+        <div class="section-line"></div>
+      </div>
+
+      <h2 class="section-title reveal">Introduction to LSA in OSPF</h2>
+      <p class="reveal" style="color:var(--text-secondary); max-width:780px; font-size:1.05rem;">
+        In Open Shortest Path First (OSPF), routers exchange information about the network topology using
+        <strong style="color:var(--text-primary);">LSAs (Link-State Advertisements)</strong>.
+        An LSA is a data structure that contains information about the router, links, networks, and routes
+        in an OSPF network. Each router generates LSAs and floods them throughout the OSPF area.
+        All LSAs are stored in the <strong style="color:var(--text-primary);">LSDB (Link-State Database)</strong>,
+        from which routers run the Dijkstra SPF Algorithm to calculate the best route.
+      </p>
+
+      <!-- Simple flow of OSPF operation -->
+      <h3 class="reveal" style="font-family:var(--font-display);font-size:1rem;letter-spacing:0.12em;color:var(--accent-cyan);margin:50px 0 0;text-transform:uppercase;">
+        Simple Flow of OSPF Operation
+      </h3>
+      <div class="flow-grid reveal" style="margin-top:20px;">
+        <div class="flow-step">
+          <div class="flow-step-num">01</div>
+          <div class="flow-step-text">Routers form OSPF neighbor relationships</div>
+          <span class="flow-step-arrow">›</span>
+        </div>
+        <div class="flow-step">
+          <div class="flow-step-num">02</div>
+          <div class="flow-step-text">Routers exchange LSAs</div>
+          <span class="flow-step-arrow">›</span>
+        </div>
+        <div class="flow-step">
+          <div class="flow-step-num">03</div>
+          <div class="flow-step-text">LSAs stored in Link State Database</div>
+          <span class="flow-step-arrow">›</span>
+        </div>
+        <div class="flow-step">
+          <div class="flow-step-num">04</div>
+          <div class="flow-step-text">SPF algorithm calculates best paths</div>
+          <span class="flow-step-arrow">›</span>
+        </div>
+        <div class="flow-step">
+          <div class="flow-step-num">05</div>
+          <div class="flow-step-text">Routes installed into routing table</div>
+        </div>
+      </div>
+
+      <!-- LSA Header Fields -->
+      <div class="lsa-header-intro reveal" style="margin-top:60px;">
+        <h3 class="section-title" style="font-size:1.3rem;">Important Components of Every LSA</h3>
+        <p style="color:var(--text-secondary);margin-bottom:20px;">Every LSA contains the following header information:</p>
+        <div class="data-table-wrap">
+          <table>
+            <thead>
+              <tr><th>Field</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>LS Age</td><td>Age of the LSA</td></tr>
+              <tr><td>Options</td><td>Optional capabilities</td></tr>
+              <tr><td>LS Type</td><td>Type of LSA</td></tr>
+              <tr><td>Link State ID</td><td>Identifies the LSA</td></tr>
+              <tr><td>Advertising Router</td><td>Router that generated the LSA</td></tr>
+              <tr><td>LS Sequence Number</td><td>Version number of the LSA</td></tr>
+              <tr><td>LS Checksum</td><td>Used for integrity check</td></tr>
+              <tr><td>Length</td><td>Length of the LSA</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Command to view general LSAs -->
+        <p style="color:var(--text-secondary);margin-top:28px;margin-bottom:10px;font-size:0.9rem;">
+          Command to view general LSAs:
+        </p>
+        <div class="code-block" style="--type-color:var(--accent-cyan);">
+<span class="cmd-prompt">#</span> show ip ospf database
+
+<span class="cmd-comment">-- Example Output --</span>
+Router Link States (Area 0)
+
+Link ID         ADV Router      Age  Seq#       Checksum
+1.1.1.1         1.1.1.1         600  0x80000003 0x00A2</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================
+       LSA TYPE 1
+  ========================================= -->
+  <section id="lsa-1" class="lsa-section">
+    <div class="content-wrapper">
+      <div class="section-header reveal">
+        <span class="section-tag">02 // TYPE 1</span>
+        <div class="section-line"></div>
+      </div>
+
+      <div class="lsa-card lsa-1 reveal">
+        <div class="lsa-card-header">
+          <div class="lsa-badge">T1</div>
+          <div class="lsa-title-group">
+            <h2>Router LSA</h2>
+            <p class="lsa-subtitle">GENERATED BY ALL ROUTERS &nbsp;·&nbsp; FLOODED WITHIN AREA</p>
+          </div>
+        </div>
+        <div class="lsa-card-body">
+          <!-- Purpose -->
+          <div class="lsa-section-block">
+            <h3>Purpose</h3>
+            <div class="lsa-purpose-text">
+              <p>Type 1 LSA describes the links of a router inside an OSPF area. Each router generates one Type 1 LSA per area. These LSAs are flooded only within the same area. It contains:</p>
+              <ul>
+                <li>Router interfaces</li>
+                <li>Neighbor routers</li>
+                <li>Link cost</li>
+                <li>Network type</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Contents Table -->
+          <div class="lsa-section-block">
+            <h3>Contents of LSA Type 1</h3>
+            <div class="data-table-wrap">
+              <table>
+                <thead><tr><th>Field</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td>Router ID</td><td>Router generating the LSA</td></tr>
+                  <tr><td>Link ID</td><td>Neighbor router or network</td></tr>
+                  <tr><td>Link Data</td><td>Interface IP address</td></tr>
+                  <tr><td>Type</td><td>Link type</td></tr>
+                  <tr><td>Metric</td><td>Cost to reach the network</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Link Types -->
+          <div class="lsa-section-block">
+            <h3>Link Types in Type 1 LSA</h3>
+            <div class="data-table-wrap">
+              <table>
+                <thead><tr><th>Link Type</th><th>Meaning</th></tr></thead>
+                <tbody>
+                  <tr><td>1</td><td>Point-to-point link</td></tr>
+                  <tr><td>2</td><td>Transit network</td></tr>
+                  <tr><td>3</td><td>Stub network</td></tr>
+                  <tr><td>4</td><td>Virtual link</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Commands -->
+          <div class="lsa-section-block">
+            <h3>Verification Commands</h3>
+            <div class="code-block">
+<span class="cmd-prompt">#</span> show ip ospf database router
+
+Router Link States (Area 0)
+
+LSA Type: Router Links
+Link State ID: 1.1.1.1
+Advertising Router: 1.1.1.1
+Number of Links: 2
+
+<span class="cmd-comment">-- Detailed view --</span>
+<span class="cmd-prompt">#</span> show ip ospf database router 1.1.1.1</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================
+       LSA TYPE 2
+  ========================================= -->
+  <section id="lsa-2" class="lsa-section">
+    <div class="content-wrapper">
+      <div class="section-header reveal">
+        <span class="section-tag">03 // TYPE 2</span>
+        <div class="section-line"></div>
+      </div>
+
+      <div class="lsa-card lsa-2 reveal">
+        <div class="lsa-card-header">
+          <div class="lsa-badge">T2</div>
+          <div class="lsa-title-group">
+            <h2>Network LSA</h2>
+            <p class="lsa-subtitle">GENERATED BY DR &nbsp;·&nbsp; MULTI-ACCESS NETWORKS</p>
+          </div>
+        </div>
+        <div class="lsa-card-body">
+          <!-- Purpose -->
+          <div class="lsa-section-block">
+            <h3>Purpose</h3>
+            <div class="lsa-purpose-text">
+              <p>Type 2 LSA describes multi-access networks such as Ethernet. It is generated <strong style="color:var(--text-primary);">only by the Designated Router (DR)</strong>. It lists all routers connected to that network segment.</p>
+            </div>
+            <br/>
+            <h3>Example Network</h3>
+            <div class="diagram-box">R1 -----\
+         SWITCH ---- R2
+R3 -----/
+
+The DR generates the Type 2 LSA listing:
+  R1, R2, R3</div>
+          </div>
+
+          <!-- Contents + Command -->
+          <div class="lsa-section-block">
+            <h3>Contents of LSA Type 2</h3>
+            <div class="data-table-wrap">
+              <table>
+                <thead><tr><th>Field</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td>Network Mask</td><td>Subnet mask</td></tr>
+                  <tr><td>Attached Routers</td><td>Routers connected to the network</td></tr>
+                  <tr><td>DR Router ID</td><td>Designated router</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <br/>
+            <h3>Verification Commands</h3>
+            <div class="code-block">
+<span class="cmd-prompt">#</span> show ip ospf database network
+
+Network Link States (Area 0)
+
+Link ID: 10.1.1.1
+Advertising Router: 1.1.1.1
+Network Mask: 255.255.255.0
+Attached Router: 1.1.1.1
+Attached Router: 2.2.2.2
+Attached Router: 3.3.3.3
+
+<span class="cmd-comment">-- Detailed view --</span>
+<span class="cmd-prompt">#</span> show ip ospf database network 10.1.1.1</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================
+       LSA TYPE 3
+  ========================================= -->
+  <section id="lsa-3" class="lsa-section">
+    <div class="content-wrapper">
+      <div class="section-header reveal">
+        <span class="section-tag">04 // TYPE 3</span>
+        <div class="section-line"></div>
+      </div>
+
+      <div class="lsa-card lsa-3 reveal">
+        <div class="lsa-card-header">
+          <div class="lsa-badge">T3</div>
+          <div class="lsa-title-group">
+            <h2>Summary LSA</h2>
+            <p class="lsa-subtitle">GENERATED BY ABR &nbsp;·&nbsp; INTER-AREA ROUTES</p>
+          </div>
+        </div>
+        <div class="lsa-card-body">
+          <!-- Purpose -->
+          <div class="lsa-section-block">
+            <h3>Purpose</h3>
+            <div class="lsa-purpose-text">
+              <p>Type 3 LSA is used to advertise networks between different OSPF areas. It is generated by the <strong style="color:var(--text-primary);">Area Border Router (ABR)</strong>. This allows routers in one area to learn about networks in another area.</p>
+            </div>
+            <br/>
+            <h3>Example</h3>
+            <div class="diagram-box">Area 0 ---- ABR ---- Area 1
+
+If a network exists in Area 1,
+the ABR sends Type 3 LSA to Area 0.</div>
+          </div>
+
+          <!-- Contents + Command -->
+          <div class="lsa-section-block">
+            <h3>Contents of LSA Type 3</h3>
+            <div class="data-table-wrap">
+              <table>
+                <thead><tr><th>Field</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td>Network Address</td><td>Destination network</td></tr>
+                  <tr><td>Subnet Mask</td><td>Mask</td></tr>
+                  <tr><td>Metric</td><td>Cost to reach network</td></tr>
+                  <tr><td>Advertising Router</td><td>ABR</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <br/>
+            <h3>Verification Commands</h3>
+            <div class="code-block">
+<span class="cmd-prompt">#</span> show ip ospf database summary
+
+Summary Net Link States
+
+Link ID: 192.168.10.0
+Advertising Router: 2.2.2.2
+Network Mask: 255.255.255.0
+Metric: 20
+
+<span class="cmd-comment">-- Detailed view --</span>
+<span class="cmd-prompt">#</span> show ip ospf database summary 192.168.10.0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================
+       LSA TYPE 4
+  ========================================= -->
+  <section id="lsa-4" class="lsa-section">
+    <div class="content-wrapper">
+      <div class="section-header reveal">
+        <span class="section-tag">05 // TYPE 4</span>
+        <div class="section-line"></div>
+      </div>
+
+      <div class="lsa-card lsa-4 reveal">
+        <div class="lsa-card-header">
+          <div class="lsa-badge">T4</div>
+          <div class="lsa-title-group">
+            <h2>ASBR Summary LSA</h2>
+            <p class="lsa-subtitle">GENERATED BY ABR &nbsp;·&nbsp; PATH TO ASBR</p>
+          </div>
+        </div>
+        <div class="lsa-card-body">
+          <!-- Purpose -->
+          <div class="lsa-section-block">
+            <h3>Purpose</h3>
+            <div class="lsa-purpose-text">
+              <p>Type 4 LSA tells routers how to reach the <strong style="color:var(--text-primary);">ASBR (Autonomous System Boundary Router)</strong>. Generated by the ABR. This is necessary when external routes exist in OSPF.</p>
+            </div>
+            <br/>
+            <h3>Example Scenario</h3>
+            <div class="diagram-box">Area 1 ---- ABR ---- Area 0 ---- ASBR
+
+The ABR generates Type 4 LSA so that
+Area 1 routers know how to reach the ASBR.</div>
+          </div>
+
+          <!-- Contents + Command -->
+          <div class="lsa-section-block">
+            <h3>Contents of LSA Type 4</h3>
+            <div class="data-table-wrap">
+              <table>
+                <thead><tr><th>Field</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td>ASBR Router ID</td><td>Router ID of ASBR</td></tr>
+                  <tr><td>Metric</td><td>Cost to reach ASBR</td></tr>
+                  <tr><td>Advertising Router</td><td>ABR</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <br/>
+            <h3>Verification Command</h3>
+            <div class="code-block">
+<span class="cmd-prompt">#</span> show ip ospf database asbr-summary
+
+ASBR Summary Link States
+
+Link ID: 4.4.4.4
+Advertising Router: 2.2.2.2
+Metric: 15</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================
+       LSA TYPE 5
+  ========================================= -->
+  <section id="lsa-5" class="lsa-section">
+    <div class="content-wrapper">
+      <div class="section-header reveal">
+        <span class="section-tag">06 // TYPE 5</span>
+        <div class="section-line"></div>
+      </div>
+
+      <div class="lsa-card lsa-5 reveal">
+        <div class="lsa-card-header">
+          <div class="lsa-badge">T5</div>
+          <div class="lsa-title-group">
+            <h2>External LSA</h2>
+            <p class="lsa-subtitle">GENERATED BY ASBR &nbsp;·&nbsp; EXTERNAL ROUTES</p>
+          </div>
+        </div>
+        <div class="lsa-card-body">
+          <!-- Purpose -->
+          <div class="lsa-section-block">
+            <h3>Purpose</h3>
+            <div class="lsa-purpose-text">
+              <p>Type 5 LSA advertises external routes imported into OSPF. Generated by the <strong style="color:var(--text-primary);">ASBR</strong>. These routes come from:</p>
+              <ul>
+                <li>Static routes</li>
+                <li>RIP</li>
+                <li>EIGRP</li>
+                <li>BGP</li>
+                <li>Connected routes</li>
+              </ul>
+            </div>
+            <br/>
+            <h3>E1 vs E2 Metrics</h3>
+            <div class="metric-cards">
+              <div class="metric-card">
+                <div class="metric-type">E1</div>
+                <div class="metric-desc">Internal + external cost.<br/>Accumulates as it traverses OSPF.</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-type">E2</div>
+                <div class="metric-desc">External cost only (default).<br/>Metric stays fixed throughout.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Contents + Command -->
+          <div class="lsa-section-block">
+            <h3>Contents of LSA Type 5</h3>
+            <div class="data-table-wrap">
+              <table>
+                <thead><tr><th>Field</th><th>Description</th></tr></thead>
+                <tbody>
+                  <tr><td>External Network</td><td>External destination</td></tr>
+                  <tr><td>Mask</td><td>Network mask</td></tr>
+                  <tr><td>Metric</td><td>Cost</td></tr>
+                  <tr><td>Forwarding Address</td><td>Next hop</td></tr>
+                  <tr><td>External Type</td><td>E1 or E2</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <br/>
+            <h3>Verification Commands</h3>
+            <div class="code-block">
+<span class="cmd-prompt">#</span> show ip ospf database external
+
+External Link States
+
+Link ID: 172.16.10.0
+Advertising Router: 4.4.4.4
+Metric Type: 2
+Metric: 20
+Forward Address: 0.0.0.0
+
+<span class="cmd-comment">-- Detailed view --</span>
+<span class="cmd-prompt">#</span> show ip ospf database external 172.16.10.0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================
+       ALL COMMANDS REFERENCE
+  ========================================= -->
+  <section id="all-commands">
+    <div class="content-wrapper">
+      <div class="section-header reveal">
+        <span class="section-tag">07 // COMMANDS</span>
+        <div class="section-line"></div>
+      </div>
+      <h2 class="section-title reveal">Complete LSA Verification Commands</h2>
+
+      <!-- View All -->
+      <div class="reveal" style="margin-top:30px;">
+        <h3 style="font-family:var(--font-display);font-size:0.85rem;letter-spacing:0.15em;color:var(--accent-cyan);text-transform:uppercase;margin-bottom:12px;">View All LSAs</h3>
+        <div class="code-block" style="--type-color:var(--accent-cyan);">
+<span class="cmd-prompt">#</span> show ip ospf database</div>
+      </div>
+
+      <!-- Specific LSA type commands table -->
+      <div class="reveal" style="margin-top:40px;">
+        <h3 style="font-family:var(--font-display);font-size:0.85rem;letter-spacing:0.15em;color:var(--accent-cyan);text-transform:uppercase;margin-bottom:16px;">View Specific LSA Types</h3>
+        <div class="data-table-wrap">
+          <table>
+            <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td>show ip ospf database router</td><td>Type 1 — Router LSA</td></tr>
+              <tr><td>show ip ospf database network</td><td>Type 2 — Network LSA</td></tr>
+              <tr><td>show ip ospf database summary</td><td>Type 3 — Summary LSA</td></tr>
+              <tr><td>show ip ospf database asbr-summary</td><td>Type 4 — ASBR Summary LSA</td></tr>
+              <tr><td>show ip ospf database external</td><td>Type 5 — External LSA</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Troubleshooting commands -->
+      <div class="reveal" style="margin-top:50px;">
+        <h3 style="font-family:var(--font-display);font-size:0.85rem;letter-spacing:0.15em;color:var(--accent-cyan);text-transform:uppercase;margin-bottom:20px;">Useful Troubleshooting Commands</h3>
+        <div class="cmd-grid">
+
+          <div class="cmd-card">
+            <div class="cmd-card-title">1. Check OSPF Neighbor</div>
+            <p>Used to verify adjacency between OSPF routers.</p>
+            <div class="code-block" style="--type-color:var(--accent-cyan);">
+<span class="cmd-prompt">#</span> show ip ospf neighbor</div>
+          </div>
+
+          <div class="cmd-card">
+            <div class="cmd-card-title">2. Verify LSDB</div>
+            <p>Ensures LSAs are synchronized across all routers.</p>
+            <div class="code-block" style="--type-color:var(--accent-cyan);">
+<span class="cmd-prompt">#</span> show ip ospf database</div>
+          </div>
+
+          <div class="cmd-card">
+            <div class="cmd-card-title">3. Check OSPF Routes</div>
+            <p>Verifies routes learned via OSPF in the routing table.</p>
+            <div class="code-block" style="--type-color:var(--accent-cyan);">
+<span class="cmd-prompt">#</span> show ip route ospf</div>
+          </div>
+
+          <div class="cmd-card">
+            <div class="cmd-card-title">4. Verify OSPF Interfaces</div>
+            <p>Shows DR/BDR election and interface state.</p>
+            <div class="code-block" style="--type-color:var(--accent-cyan);">
+<span class="cmd-prompt">#</span> show ip ospf interface</div>
+          </div>
+
+          <div class="cmd-card">
+            <div class="cmd-card-title">5. Debug OSPF LSA Exchange</div>
+            <p>Debug commands to trace LSA generation and exchange events.</p>
+            <div class="code-block" style="--type-color:var(--accent-cyan);">
+<span class="cmd-prompt">#</span> debug ip ospf events
+
+<span class="cmd-comment">-- or --</span>
+
+<span class="cmd-prompt">#</span> debug ip ospf lsa-generation</div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================
+       SUMMARY TABLE + MEMORY TIP
+  ========================================= -->
+  <section id="summary">
+    <div class="content-wrapper">
+      <div class="section-header reveal">
+        <span class="section-tag">08 // SUMMARY</span>
+        <div class="section-line"></div>
+      </div>
+      <h2 class="section-title reveal">Summary Table of LSA Types</h2>
+
+      <div class="summary-table-wrap reveal">
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th>LSA Type</th>
+              <th>Name</th>
+              <th>Generated By</th>
+              <th>Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="row-t1">
+              <td>Type 1</td>
+              <td>Router LSA</td>
+              <td>All routers</td>
+              <td>Router link information</td>
+            </tr>
+            <tr class="row-t2">
+              <td>Type 2</td>
+              <td>Network LSA</td>
+              <td>DR</td>
+              <td>Multi-access network information</td>
+            </tr>
+            <tr class="row-t3">
+              <td>Type 3</td>
+              <td>Summary LSA</td>
+              <td>ABR</td>
+              <td>Inter-area routes</td>
+            </tr>
+            <tr class="row-t4">
+              <td>Type 4</td>
+              <td>ASBR Summary</td>
+              <td>ABR</td>
+              <td>Path to ASBR</td>
+            </tr>
+            <tr class="row-t5">
+              <td>Type 5</td>
+              <td>External LSA</td>
+              <td>ASBR</td>
+              <td>External routes</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Memory tip -->
+      <div class="memory-tip reveal">
+        <h3>💡 SIMPLE WAY TO REMEMBER</h3>
+        <div class="memory-items">
+          <div class="memory-item mem-1">
+            <div class="memory-num">T1</div>
+            <div class="memory-label">ROUTER</div>
+          </div>
+          <div class="memory-item mem-2">
+            <div class="memory-num">T2</div>
+            <div class="memory-label">NETWORK</div>
+          </div>
+          <div class="memory-item mem-3">
+            <div class="memory-num">T3</div>
+            <div class="memory-label">INTER-AREA</div>
+          </div>
+          <div class="memory-item mem-4">
+            <div class="memory-num">T4</div>
+            <div class="memory-label">ASBR LOCATION</div>
+          </div>
+          <div class="memory-item mem-5">
+            <div class="memory-num">T5</div>
+            <div class="memory-label">EXTERNAL ROUTES</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- =========================================
+       FOOTER
+  ========================================= -->
+  <footer>
+    <div class="footer-glow-line"></div>
+    <div class="footer-logo">OSPF // LSA GUIDE</div>
+    <div class="footer-tagline">OPEN SHORTEST PATH FIRST &nbsp;·&nbsp; LINK-STATE ADVERTISEMENTS</div>
+    <div class="footer-author">Article Written by Dev.</div>
+    <div class="footer-copy">© 2025 &nbsp;·&nbsp; All Rights Reserved</div>
+  </footer>
+
+  <!-- =========================================
+       JAVASCRIPT
+  ========================================= -->
+  <script>
+    /* --- Generate floating hero particles --- */
+    (function() {
+      const container = document.getElementById('particles');
+      const count = 35;
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement('div');
+        p.classList.add('particle');
+        p.style.left = Math.random() * 100 + '%';
+        p.style.bottom = '-10px';
+        p.style.animationDuration = (8 + Math.random() * 14) + 's';
+        p.style.animationDelay = (Math.random() * 12) + 's';
+        /* Vary between cyan and green */
+        p.style.background = Math.random() > 0.5 ? '#00e5ff' : '#00ff9d';
+        p.style.width = p.style.height = (1 + Math.random() * 2.5) + 'px';
+        container.appendChild(p);
+      }
+    })();
+
+    /* --- Intersection Observer for scroll-reveal --- */
+    (function() {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+          if (e.isIntersecting) {
+            e.target.classList.add('visible');
+            observer.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.12 });
+
+      document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    })();
+
+    /* --- Active nav link highlighting on scroll --- */
+    (function() {
+      const sections = document.querySelectorAll('section[id]');
+      const navLinks = document.querySelectorAll('.topbar-nav a');
+
+      window.addEventListener('scroll', () => {
+        let current = '';
+        sections.forEach(sec => {
+          if (window.scrollY >= sec.offsetTop - 120) current = sec.id;
+        });
+        navLinks.forEach(a => {
+          a.style.color = '';
+          a.style.borderColor = '';
+          a.style.background = '';
+          if (a.getAttribute('href') === '#' + current) {
+            a.style.color = 'var(--accent-cyan)';
+            a.style.borderColor = 'var(--border-glow)';
+            a.style.background = 'rgba(0,229,255,0.08)';
+          }
+        });
+      }, { passive: true });
+    })();
+  </script>
+
+</body>
+</html>
